@@ -33,9 +33,9 @@ Loan Data (Kaggle): 9578 кредита от платформата LendingClub 
 - Неизплатените по-късно кредити са били средно с 1.2 пункта по-скъпи.
 - Различават се 14 от 21 двойки цели. Най-скъпи са кредитите за малък бизнес.
 
-![relations_numeric](Figures/relations_numeric.png)
+![relations_numeric](Figures/Images_005.png)
 
-![relation_violin](Figures/relation_violin.png)
+![relation_violin](Figures/Images_004.png)
 
 ## Ограничения
 
