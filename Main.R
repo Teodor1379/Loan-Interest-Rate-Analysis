@@ -10,7 +10,7 @@ for (package in PACKAGES) {
 
 DATA_FILE   = "Data/Data_000.csv"
 FIGURES     = "Figures"
-RESULTS     = "Results"
+RESULTS     = c(csv = "Results/Results_001", json = "Results/Results_002")
 
 ALPHA       = 0.05
 DPI         = 150
@@ -18,7 +18,7 @@ WIDTH       = 10
 BLUE        = rgb(0.27, 0.51, 0.71, 0.3)
 
 dir.create(FIGURES, showWarnings = FALSE)
-dir.create(RESULTS, showWarnings = FALSE)
+for (folder in RESULTS) dir.create(folder, showWarnings = FALSE, recursive = TRUE)
 
 SAVE_PLOT <- function(name, height, layout, expr) {
     png(file.path(FIGURES, paste0(name, ".png")),
@@ -30,7 +30,7 @@ SAVE_PLOT <- function(name, height, layout, expr) {
 }
 
 SAVE_TABLE <- function(table, name) {
-    write.csv(table, file.path(RESULTS, paste0(name, ".csv")))
+    write.csv(table, file.path(RESULTS["csv"], paste0(name, ".csv")))
 }
 
 SAVE_VALUES <- function(values, name) {
@@ -39,7 +39,7 @@ SAVE_VALUES <- function(values, name) {
     }))
 
     writeLines(c("{", paste(items, collapse = ",\n"), "}"),
-               file.path(RESULTS, paste0(name, ".json")))
+               file.path(RESULTS["json"], paste0(name, ".json")))
 }
 
 SEED = 2024
@@ -54,7 +54,7 @@ cleaning <- list(rows       = nrow(loans),
                  duplicated = sum(duplicated(loans)))
 
 print(unlist(cleaning))
-SAVE_VALUES(cleaning, "cleaning")
+SAVE_VALUES(cleaning, "Results_001")
 
 loans$rate    <- 100 * loans$int.rate
 loans$purpose <- factor(loans$purpose)
@@ -88,8 +88,8 @@ variation <- t(sapply(loans[CONTINUOUS], function(x) {
 
 print(round(center, 3)); print(round(variation, 3))
 
-SAVE_TABLE(center,    "center")
-SAVE_TABLE(variation, "variation")
+SAVE_TABLE(center,    "Results_001")
+SAVE_TABLE(variation, "Results_002")
 
 SAVE_PLOT("Images_001", 7.6, c(3, 4), {
     for (v in CONTINUOUS) {
@@ -119,14 +119,14 @@ normality <- t(sapply(loans[CONTINUOUS], function(x) {
 }))
 
 print(normality)
-SAVE_TABLE(normality, "normality")
+SAVE_TABLE(normality, "Results_003")
 
 categories <- data.frame(Count = as.vector(table(loans$purpose)),
                          Share = as.vector(prop.table(table(loans$purpose))),
                          row.names = levels(loans$purpose))
 
 print(categories)
-SAVE_TABLE(categories, "categories")
+SAVE_TABLE(categories, "Results_004")
 
 SAVE_PLOT("Images_002", 3.4, c(1, 1), {
     par(mar = c(4, 10, 1, 1))
@@ -147,10 +147,10 @@ groups.mad    <- GROUPS(mad)
 
 print(groups.mean); print(groups.median); print(groups.sd); print(groups.mad)
 
-SAVE_TABLE(groups.mean,   "groups_mean")
-SAVE_TABLE(groups.median, "groups_median")
-SAVE_TABLE(groups.sd,     "groups_sd")
-SAVE_TABLE(groups.mad,    "groups_mad")
+SAVE_TABLE(groups.mean,   "Results_005")
+SAVE_TABLE(groups.median, "Results_006")
+SAVE_TABLE(groups.sd,     "Results_007")
+SAVE_TABLE(groups.mad,    "Results_008")
 
 
 
@@ -184,7 +184,7 @@ correlations <- t(sapply(NUMERIC, function(v) {
 }))
 
 print(round(correlations, 4))
-SAVE_TABLE(correlations, "correlations")
+SAVE_TABLE(correlations, "Results_009")
 
 SAVE_PLOT("Images_005", 3.8, c(1, 3), {
     for (v in NUMERIC) {
@@ -202,7 +202,7 @@ SAVE_PLOT("Images_005", 3.8, c(1, 3), {
 cor.matrix <- cor(loans[CONTINUOUS])
 
 print(round(cor.matrix, 3))
-SAVE_TABLE(cor.matrix, "correlation_matrix")
+SAVE_TABLE(cor.matrix, "Results_010")
 
 SAVE_PLOT("Images_006", 4.2, c(1, 1), {
     corrplot(corr = cor.matrix, method = "circle", addCoef.col = "black",
@@ -224,7 +224,7 @@ checks <- c(sapply(split(loans$rate, loans$paid),
 
 print(checks)
 SAVE_VALUES(list(rate = ad.test(loans$rate)$p.value,
-                 max  = max(checks)), "checks")
+                 max  = max(checks)), "Results_002")
 
 H1 <- wilcox.test(x = loans$rate, alternative = "two.sided", mu = MU)
 H2 <- wilcox.test(rate ~ paid, data = loans, alternative = "two.sided")
@@ -242,7 +242,7 @@ hypotheses <- data.frame(
     row.names = c("H1", "H2", "H3"))
 
 print(hypotheses)
-SAVE_TABLE(hypotheses, "hypotheses")
+SAVE_TABLE(hypotheses, "Results_011")
 
 paid.groups <- data.frame(Count  = as.vector(table(loans$paid)),
                           Mean   = as.vector(tapply(loans$rate, loans$paid, mean)),
@@ -250,7 +250,7 @@ paid.groups <- data.frame(Count  = as.vector(table(loans$paid)),
                           row.names = levels(loans$paid))
 
 print(paid.groups)
-SAVE_TABLE(paid.groups, "paid_groups")
+SAVE_TABLE(paid.groups, "Results_012")
 
 SAVE_VALUES(list(mu        = MU,
                  mean      = mean(loans$rate),
@@ -260,16 +260,16 @@ SAVE_VALUES(list(mu        = MU,
                  z.crit    = qnorm(1 - ALPHA / 2),
                  chi.df    = unname(H3$parameter),
                  chi.value = unname(H3$statistic),
-                 chi.crit  = qchisq(1 - ALPHA, H3$parameter)), "tests")
+                 chi.crit  = qchisq(1 - ALPHA, H3$parameter)), "Results_003")
 
 pairs <- pairwise.wilcox.test(loans$rate, loans$purpose,
                               p.adjust.method = "holm")
 
 print(pairs)
-SAVE_TABLE(pairs$p.value, "pairs")
+SAVE_TABLE(pairs$p.value, "Results_013")
 
 SAVE_VALUES(list(count    = sum(!is.na(pairs$p.value)),
-                 rejected = sum(pairs$p.value < ALPHA, na.rm = TRUE)), "pairs_summary")
+                 rejected = sum(pairs$p.value < ALPHA, na.rm = TRUE)), "Results_004")
 
 
 
@@ -299,7 +299,7 @@ estimates <- data.frame(
     Upper     = sapply(MODELS, function(m) confint(m, level = 1 - ALPHA)[2, 2]))
 
 print(estimates)
-SAVE_TABLE(estimates, "estimates")
+SAVE_TABLE(estimates, "Results_014")
 
 comparison <- data.frame(
     Variable  = estimates$Variable,
@@ -315,7 +315,7 @@ BEST                <- MODELS[[BEST_NAME]]
 comparison$Selected <- names(MODELS) == BEST_NAME
 
 print(comparison)
-SAVE_TABLE(comparison, "comparison")
+SAVE_TABLE(comparison, "Results_015")
 
 loans$predicted <- fitted(BEST)
 loans$error     <- residuals(BEST)
@@ -337,14 +337,14 @@ errors.purpose  <- ERRORS(loans$purpose)
 
 print(errors.fico); print(errors.purpose)
 
-SAVE_TABLE(errors.fico,    "errors_fico")
-SAVE_TABLE(errors.purpose, "errors_purpose")
+SAVE_TABLE(errors.fico,    "Results_016")
+SAVE_TABLE(errors.purpose, "Results_017")
 
 SHOWN   = c("fico", "revol.util", "dti", "purpose", "rate", "predicted")
 largest <- loans[order(-abs(loans$error))[1:8], c(SHOWN, "error")]
 
 print(largest)
-SAVE_TABLE(largest, "largest_errors")
+SAVE_TABLE(largest, "Results_018")
 
 SAVE_PLOT("Images_007", 3.8, c(1, 2), {
     plot(loans$predicted, loans$rate, pch = 20, cex = 0.4, col = BLUE,
@@ -360,7 +360,7 @@ SAVE_PLOT("Images_007", 3.8, c(1, 2), {
 SAVE_VALUES(list(best   = BEST_NAME,
                  rmse   = sqrt(mean(loans$error^2)),
                  mae    = mean(abs(loans$error)),
-                 within = mean(abs(loans$error) <= 1)), "selection")
+                 within = mean(abs(loans$error) <= 1)), "Results_005")
 
 FICO_VALUES = c(650, 700, 750, 800)
 
@@ -376,12 +376,12 @@ predictions <- data.frame(Fit        = confidence[, "fit"],
                           row.names  = FICO_VALUES)
 
 print(predictions)
-SAVE_TABLE(predictions, "predictions")
+SAVE_TABLE(predictions, "Results_019")
 
 own <- predict(BEST, loans, interval = "prediction", level = 1 - ALPHA)
 
 SAVE_VALUES(list(coverage = mean(loans$rate >= own[, "lwr"] &
-                                 loans$rate <= own[, "upr"])), "prediction")
+                                 loans$rate <= own[, "upr"])), "Results_006")
 
 index  <- sample(nrow(loans), nrow(loans) %/% 2)
 first  <- loans[index, ]
@@ -408,7 +408,7 @@ halves <- data.frame(
     row.names = c("all", "first", "second"))
 
 print(halves)
-SAVE_TABLE(halves, "halves")
+SAVE_TABLE(halves, "Results_020")
 
 
 
@@ -427,7 +427,7 @@ diagnostics <- t(sapply(MODELS, function(m) {
 }))
 
 print(round(diagnostics, 4))
-SAVE_TABLE(diagnostics, "diagnostics")
+SAVE_TABLE(diagnostics, "Results_021")
 
 shuffled <- loans[sample(nrow(loans)), ]
 
@@ -440,7 +440,7 @@ order.check <- t(sapply(MODELS, function(m) {
 }))
 
 print(round(order.check, 4))
-SAVE_TABLE(order.check, "order_check")
+SAVE_TABLE(order.check, "Results_022")
 
 K = qnorm(1 - ALPHA / 2)
 
@@ -481,7 +481,7 @@ SAVE_PLOT("Images_009", 3.8, c(1, 2), {
     abline(h = 0)
 })
 
-SAVE_VALUES(list(values = length(fico.mean)), "linearity")
+SAVE_VALUES(list(values = length(fico.mean)), "Results_007")
 
 
 
@@ -496,4 +496,4 @@ flows   <- table(Real      = cut(loans$rate, c(-Inf, 10, 14, Inf),
                                  labels = LEVELS, right = FALSE))
 
 print(flows)
-SAVE_TABLE(as.data.frame(flows), "flows")
+SAVE_TABLE(as.data.frame(flows), "Results_023")
